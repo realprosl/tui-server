@@ -37,9 +37,9 @@
     "level": "debug"
   },
   "aliases": {
-    "easy-tui": "./.build/deps/easy-tui@v0.2.0"
+    "easy-tui": "./.build/deps/easy-tui@v0.5.0"
   },
   "dependencies": {
-    "easy-tui": { "url": "https://github.com/realprosl/easy-tui", "version": "v0.2.0", "commit": "d9070d53cfe9d3d0ec5dc7d4192df7e2a76335c2", "global": false }
+    "easy-tui": { "url": "https://github.com/realprosl/easy-tui", "version": "v0.5.0", "commit": "5a22dde0f7690f4921f3ed280e1db83c9ee39366", "global": false }
   }
 }
