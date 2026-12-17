@@ -1,13 +1,33 @@
 # planing-tui
 
 Cliente de terminal (easy-tui, **modo React**) para la API de planing de
-`../server-data`. Usa `easy-tui` desde `../estatic-tui` (alias en
+`../server-data`. Usa `easy-tui` fijado a `v0.2.0` (dependencia en
 `estatic.config.json`) y hace las peticiones con `curl`.
 
 ```bash
+etsc install                                # descarga easy-tui v0.2.0 (la primera vez)
 etsc build --release
 ./build/planing-tui                         # usa $server (root@1.2.3.4 → http://1.2.3.4:8080)
 ./build/planing-tui http://servidor:9000     # o una URL explícita
+```
+
+`etsc install` reescribe el alias de `estatic.config.json` y `tsconfig.json`
+con la ruta absoluta de tu máquina; no hace falta subir ese cambio.
+
+## Estructura
+
+```
+src/
+  main.ts        arranque
+  app.ts         componente raíz: navegación y diálogos
+  screens.ts     pantalla principal y ficha
+  shortcuts.ts   atajos de teclado
+  config.ts      constantes y dirección del servidor
+  api/           peticiones HTTP
+  helpers/       formato, fechas, validación, búsqueda por nombre
+  model/         qué tablas y formularios hay
+  state/         estado global (stores) y sus acciones
+  components/    una pieza de pantalla por archivo
 ```
 
 En los formularios: tab/↑↓ cambia de campo, ⏎ guarda y esc cancela. Obra y

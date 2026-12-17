@@ -3,9 +3,6 @@
   "moduleRoots": [
     "src"
   ],
-  "aliases": {
-    "easy-tui": "../estatic-tui"
-  },
   "output": {
     "cpp": "build/planing-tui.cpp",
     "binary": "build/planing-tui"
@@ -38,5 +35,11 @@
     "enabled": true,
     "file": ".build/transpiler-report.json",
     "level": "debug"
+  },
+  "aliases": {
+    "easy-tui": "./.build/deps/easy-tui@v0.2.0"
+  },
+  "dependencies": {
+    "easy-tui": { "url": "https://github.com/realprosl/easy-tui", "version": "v0.2.0", "commit": "d9070d53cfe9d3d0ec5dc7d4192df7e2a76335c2", "global": false }
   }
 }
