@@ -3,8 +3,15 @@ import * as tui from "easy-tui/tui"
 import { isDate } from "../helpers/dates"
 import { sets, applyRange } from "../state/tables"
 
+export interface DatesDialogProps {
+    table: number;
+    onClose: () => void;
+}
+
 /** Rango de fechas a mano. Su estado nace al abrirlo y se borra al cerrarlo. */
-export function DatesDialog(cur: number, onClose: () => void): string[] {
+export function DatesDialog(props: DatesDialogProps): string[] {
+    const cur: number = props.table
+    const onClose = props.onClose
     const [desde, setDesde] = useState(sets[cur].desde)
     const [hasta, setHasta] = useState(sets[cur].hasta)
     const [error, setError] = useState("")
