@@ -3,7 +3,19 @@ import { sets } from "../state/tables"
 import { openDetail } from "../state/detail"
 import { highlight, clearHighlight } from "../state/selection"
 
-function TableBody(i: number, inner: number, bodyH: number, hidden: boolean): string[] {
+export interface DataTableProps {
+    table: number;
+    width: number;
+    height: number;
+    /** Hay un diálogo encima: la tabla no es enfocable. */
+    hidden: boolean;
+}
+
+function TableBody(props: DataTableProps): string[] {
+    const i: number = props.table
+    const inner: number = props.width - 4
+    const bodyH: number = Math.max(3, props.height - 2)
+    const hidden: boolean = props.hidden
     if (hidden) { return Center({ width: inner, height: bodyH }, Muted("…")) }
     if (sets[i].loading) { return Center({ width: inner, height: bodyH }, Text("⠿ Cargando…", { color: theme().primary })) }
     if (sets[i].error != "") {
@@ -26,11 +38,15 @@ function TableBody(i: number, inner: number, bodyH: number, hidden: boolean): st
     })
 }
 
-/** La tabla `i` en su caja. Con `hidden` (hay un diálogo) no es enfocable. */
-export function DataTable(i: number, width: number, height: number, hidden: boolean): string[] {
+/** Una tabla en su caja. */
+export function DataTable(props: DataTableProps): string[] {
+    const i: number = props.table
+    const width: number = props.width
+    const height: number = props.height
+    const hidden: boolean = props.hidden
     if (!hidden) { clearHighlight() }
     // keepAlive: la selección y el orden se conservan al cambiar de pestaña.
-    const content = keepAlive("tabla" + numberToString(i), () => TableBody(i, width - 4, Math.max(3, height - 2), hidden))
+    const content = keepAlive("tabla" + numberToString(i), () => TableBody({ table: i, width: width, height: height, hidden: hidden }))
     const shown = sets[i].visibleRows().length
     const footer = shown != sets[i].rows.length ? numberToString(shown) + " de " + numberToString(sets[i].rows.length) + " filas" : numberToString(shown) + " filas"
     return Box({ width: width, height: height, title: sets[i].title, focused: !hidden, footer: footer }, content)

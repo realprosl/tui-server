@@ -1,5 +1,5 @@
 // Componente raíz: navegación, atajos y diálogos.
-import { component, useState, useKey, useTerminalSize, getState, resetFocus } from "easy-tui/react"
+import { component, Column, useState, useKey, useTerminalSize, getState, resetFocus } from "easy-tui/react"
 import * as tui from "easy-tui/tui"
 import { MAIN_COUNT } from "./config"
 import { sets, ensureLoaded, setQuery } from "./state/tables"
@@ -8,7 +8,7 @@ import { form, closeForm } from "./state/form"
 import { confirm, closeConfirm } from "./state/confirm"
 import { runPending } from "./state/loader"
 import { useShortcuts, Actions } from "./shortcuts"
-import { MainScreen, DetailScreen } from "./screens"
+import { MainScreen, DetailScreen, ScreenProps } from "./screens"
 import { Hints } from "./components/Hints"
 import { DatesDialog } from "./components/DatesDialog"
 import { FormDialog } from "./components/FormDialog"
@@ -67,19 +67,24 @@ export function App(): string[] {
         useShortcuts(cur, tab, sub, actions)
     }
 
-    let screen: string[] = inDetail
-        ? DetailScreen(cur, sub, width, height, searching, dialog, stopSearch)
-        : MainScreen(tab, width, height, searching, dialog, stopSearch)
-    tui.append(screen, Hints(cur, inDetail, width))
-    screen = tui.fit(screen, width, height, "left", "top")
+    const props: ScreenProps = {
+        tab: tab, table: cur, sub: sub, width: width, height: height,
+        searching: searching, hidden: dialog, onSearchDone: stopSearch
+    }
+    const content: string[] = inDetail ? DetailScreen(props) : MainScreen(props)
+    const screen: string[] = tui.fit(
+        Column({ gap: 0 }, content, Hints({ table: cur, inDetail: inDetail, width: width })),
+        width, height, "left", "top")
 
     // Cada diálogo es un componente: su estado desaparece al cerrarlo.
     if (dates) {
-        screen = tui.showModal(screen, component("fechas", () => DatesDialog(cur, closeDates)), width, height)
-    } else if (formOpen) {
-        screen = tui.showModal(screen, component("formulario", () => FormDialog(cur, width)), width, height)
-    } else if (confirmOpen) {
-        screen = tui.showModal(screen, component("borrar", () => ConfirmDialog(cur, width)), width, height)
+        return tui.showModal(screen, component("fechas", () => DatesDialog({ table: cur, onClose: closeDates })), width, height)
+    }
+    if (formOpen) {
+        return tui.showModal(screen, component("formulario", () => FormDialog({ table: cur, width: width })), width, height)
+    }
+    if (confirmOpen) {
+        return tui.showModal(screen, component("borrar", () => ConfirmDialog({ table: cur, width: width })), width, height)
     }
     return screen
 }
