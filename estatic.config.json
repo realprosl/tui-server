@@ -1,0 +1,42 @@
+{
+  "entry": "src/main.ts",
+  "moduleRoots": [
+    "src"
+  ],
+  "aliases": {
+    "easy-tui": "../estatic-tui"
+  },
+  "output": {
+    "cpp": "build/planing-tui.cpp",
+    "binary": "build/planing-tui"
+  },
+  "compiler": {
+    "enabled": true,
+    "command": "g++",
+    "flags": [
+      "-std=c++20",
+      "-pthread",
+      "-fno-exceptions",
+      "-ffunction-sections",
+      "-fdata-sections"
+    ],
+    "releaseFlags": [
+      "-O2"
+    ],
+    "linkFlags": [
+      "-Wl,--gc-sections",
+      "-Wl,--as-needed",
+      "-s"
+    ]
+  },
+  "incremental": {
+    "enabled": true,
+    "cacheDirectory": ".build/cache",
+    "generatedDirectory": ".build/generated"
+  },
+  "logging": {
+    "enabled": true,
+    "file": ".build/transpiler-report.json",
+    "level": "debug"
+  }
+}
