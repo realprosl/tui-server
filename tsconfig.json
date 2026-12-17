@@ -16,8 +16,8 @@
     "isolatedModules": true,
     "resolveJsonModule": true,
     "paths": {
-      "easy-tui": ["../estatic-tui"],
-      "easy-tui/*": ["../estatic-tui/*"]
+      "easy-tui": ["./.build/deps/easy-tui@v0.2.0"],
+      "easy-tui/*": ["./.build/deps/easy-tui@v0.2.0/*"]
     }
   },
   "include": [
