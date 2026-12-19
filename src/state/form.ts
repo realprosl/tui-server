@@ -1,6 +1,6 @@
 // Formulario de alta y edición. Obra y operario se escriben por id o por
 // parte del nombre y se resuelven con una lista descargada al abrirlo.
-import { createStore, getState, setState, resetFocus } from "easy-tui/react"
+import { createStore } from "easy-tui/tui"
 import { parse, objectGet } from "estatic:json"
 import { parseFloat, isInteger, isNaN } from "estatic:number"
 import { httpGet, httpSend } from "../api/http"
@@ -44,14 +44,14 @@ function loadLookups(fields: constRef<FormField[]>): string {
         if (fields[i].kind == "lista") { lists = true }
     }
     if (lists) {
-        const l = fetchRows(base + "/api/listas", ["list_id", "list_title"])
+        const l = fetchRows(`${base}/api/listas`, ["list_id", "list_title"])
         if (l.error != "") { return l.error }
         listaLookup = l.rows
         return ""
     }
-    const o = fetchRows(base + "/api/obras", ["id", "nombre"])
+    const o = fetchRows(`${base}/api/obras`, ["id", "nombre"])
     if (o.error != "") { return o.error }
-    const p = fetchRows(base + "/api/operarios", ["id", "nombre"])
+    const p = fetchRows(`${base}/api/operarios`, ["id", "nombre"])
     if (p.error != "") { return p.error }
     obraLookup = o.rows
     operarioLookup = p.rows
@@ -79,7 +79,7 @@ export function openForm(entity: string, id: string): void {
         if (e != "") { error = e }
     }
     if (id != "") {
-        const f = httpGet(base + entityPath(entity) + "/" + id)
+        const f = httpGet(`${base}${entityPath(entity)}/${id}`)
         if (!f.ok) {
             error = f.error
         } else {
@@ -105,7 +105,7 @@ export function openForm(entity: string, id: string): void {
             if (f.kind == "choice") { values[i] = choiceValues(f)[0] }
             if (f.key == "unidad") { values[i] = "ud" }
             if (f.kind == "lista") { values[i] = "Mis tareas" }
-            const d: Detail = getState(detail)
+            const d: Detail = detail.peek()
             if (d.open && f.kind == d.kind) { values[i] = d.id }
         }
     }
@@ -123,19 +123,15 @@ export function openForm(entity: string, id: string): void {
     next.fields = fields
     next.values = values
     next.error = error
-    setState(form, next)
-    resetFocus()
+    form.set(next)
 }
 
-export function closeForm(): void {
-    setState(form, new Form())
-    resetFocus()
-}
+export function closeForm(): void { form.reset() }
 
 export function setFormValue(i: number, v: string): void {
-    let next: Form = getState(form)
+    let next: Form = form.peek()
     if (i >= 0 && i < next.values.length) { next.values[i] = v }
-    setState(form, next)
+    form.set(next)
 }
 
 class Body {
@@ -150,22 +146,22 @@ function formBody(current: constRef<Form>): Body {
     for (let i = 0; i < current.fields.length; i++) {
         const f = current.fields[i]
         const raw = current.values[i].trim()
-        const name = "«" + f.label + "»"
+        const name = `«${f.label}»`
         let lit = "null"
         if (raw == "") {
-            if (f.required) { out.error = name + " es obligatorio"; return out }
+            if (f.required) { out.error = `${name} es obligatorio`; return out }
         } else if (f.kind == "num" || f.kind == "int") {
             const n = parseFloat(raw.replaceAll(",", "."))
-            if (!isNumberText(raw) || isNaN(n)) { out.error = name + " debe ser un número"; return out }
-            if (f.kind == "int" && !isInteger(n)) { out.error = name + " debe ser un número entero"; return out }
+            if (!isNumberText(raw) || isNaN(n)) { out.error = `${name} debe ser un número`; return out }
+            if (f.kind == "int" && !isInteger(n)) { out.error = `${name} debe ser un número entero`; return out }
             lit = numberToString(n)
         } else if (f.kind == "date") {
-            if (!isDate(raw)) { out.error = name + " debe tener formato AAAA-MM-DD"; return out }
+            if (!isDate(raw)) { out.error = `${name} debe tener formato AAAA-MM-DD`; return out }
             lit = JSON.stringify(raw)
         } else if (f.kind == "obra" || f.kind == "operario" || f.kind == "lista") {
             const m = lookupMatches(lookupFor(f.kind), raw)
             if (m.length != 1) {
-                out.error = name + (m.length == 0 ? ": no hay ninguna que coincida" : ": hay " + numberToString(m.length) + " coincidencias, concreta más")
+                out.error = m.length == 0 ? `${name}: no hay ninguna que coincida` : `${name}: hay ${m.length} coincidencias, concreta más`
                 return out
             }
             lit = f.kind == "lista" ? JSON.stringify(m[0][0]) : m[0][0]
@@ -174,23 +170,23 @@ function formBody(current: constRef<Form>): Body {
         } else {
             lit = JSON.stringify(raw)
         }
-        parts.push(JSON.stringify(f.key) + ":" + lit)
+        parts.push(`${JSON.stringify(f.key)}:${lit}`)
     }
-    out.json = "{" + parts.join(",") + "}"
+    out.json = `{${parts.join(",")}}`
     return out
 }
 
 function showError(error: string): void {
-    let next: Form = getState(form)
+    let next: Form = form.peek()
     next.error = error
-    setState(form, next)
+    form.set(next)
 }
 
 export function submitForm(cur: number): void {
-    const current: Form = getState(form)
+    const current: Form = form.peek()
     const body = formBody(current)
     if (body.error != "") { showError(body.error); return }
-    const url = base + entityPath(current.entity) + (current.id != "" ? "/" + current.id : "")
+    const url = current.id != "" ? `${base}${entityPath(current.entity)}/${current.id}` : `${base}${entityPath(current.entity)}`
     const f = httpSend(current.id != "" ? "PUT" : "POST", url, body.json)
     if (!f.ok) { showError(f.error); return }
     closeForm()

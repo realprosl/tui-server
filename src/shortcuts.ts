@@ -1,80 +1,75 @@
-// Atajos de teclado de la pantalla principal y de la ficha (sin diálogos).
-import { useKey, getState, resetFocus, exit } from "easy-tui/react"
-import { MAIN_COUNT } from "./config"
-import { sets, cycleFilter, cyclePreset, applyPreset, clearFilters, changePage, rowSummary } from "./state/tables"
-import { detail, Detail } from "./state/detail"
-import { highlighted } from "./state/selection"
+// Atajos de teclado generales. Los diálogos tienen los suyos y, mientras se ven,
+// estos no funcionan.
+import { useKey, exit } from "easy-tui/tui"
+import { MAIN_LABELS } from "./config"
+import { peekTable, highlighted, cycleFilter, cyclePreset, applyPreset, clearFilters, changePage, rowSummary } from "./state/tables"
+import { detail } from "./state/detail"
+import { current, datesOpen, goTab, moveTab, startSearch, stopSearch, back, escape } from "./state/nav"
 import { openForm } from "./state/form"
 import { openConfirm } from "./state/confirm"
 import { reload } from "./state/writes"
 
-/** Lo que los atajos pueden pedir a la navegación. */
-export interface Actions {
-    goTab: (n: number) => void;
-    goSub: (n: number) => void;
-    back: () => void;
-    search: () => void;
-    dates: () => void;
+/** El id de la fila resaltada, o "" si no se puede editar. */
+function selectedId(row: string[]): string {
+    const cur = current.peek()
+    if (cur < 0 || row.length == 0) { return "" }
+    const d = peekTable(cur)
+    return d.entity != "" && d.idCell < row.length ? row[d.idCell] : ""
 }
 
-function edit(cur: number): void {
-    const row = highlighted()
-    if (cur < 0 || sets[cur].entity == "" || row.length == 0) { return }
-    const c = sets[cur].idCell
-    if (c < row.length) { openForm(sets[cur].entity, row[c]) }
+function add(): void {
+    const cur = current.peek()
+    if (cur >= 0) { openForm(peekTable(cur).entity, "") }
 }
 
-function askDelete(cur: number): void {
-    const row = highlighted()
-    if (cur < 0 || sets[cur].entity == "" || row.length == 0) { return }
-    const c = sets[cur].idCell
-    if (c < row.length) { openConfirm(sets[cur].entity, row[c], rowSummary(cur, row)) }
+function edit(): void {
+    const cur = current.peek()
+    const id = selectedId(highlighted(cur))
+    if (id != "") { openForm(peekTable(cur).entity, id) }
+}
+
+function askDelete(): void {
+    const cur = current.peek()
+    const row = highlighted(cur)
+    const id = selectedId(row)
+    if (id != "") { openConfirm(peekTable(cur).entity, id, rowSummary(cur, row)) }
 }
 
 function editDetail(): void {
-    const d: Detail = getState(detail)
-    if (d.open && (d.kind == "obra" || d.kind == "operario" || d.kind == "tarea")) { openForm(d.kind, d.id) }
+    const d = detail.peek()
+    if (d.open) { openForm(d.kind, d.id) }
 }
 
-export function useShortcuts(cur: number, tab: number, sub: number, actions: constRef<Actions>): void {
-    const inDetail = getState(detail).open
-    const goTab = actions.goTab
-    const goSub = actions.goSub
-    const back = actions.back
-    const search = actions.search
-    const dates = actions.dates
+function openDates(): void {
+    const cur = current.peek()
+    if (cur >= 0 && peekTable(cur).dates) { datesOpen.set(true) }
+}
 
-    useKey("/", () => { if (cur >= 0) { search() } })
-    useKey("a", () => {
-        if (cur >= 0 && sets[cur].entity != "") { openForm(sets[cur].entity, "") }
+export function useShortcuts(): void {
+    useKey("escape", () => { escape(current.peek() < 0 ? "" : peekTable(current.peek()).query) })
+    // Con el buscador abierto, ↑/↓ pasan a la tabla (el campo no las usa).
+    useKey("up", () => { stopSearch() })
+    useKey("down", () => { stopSearch() })
+    useKey("q", () => { if (detail.peek().open) { back() } else { exit() } })
+    useKey("left", () => { moveTab(-1) })
+    useKey("right", () => { moveTab(1) })
+    MAIN_LABELS.forEach((label: string, i: number) => {
+        useKey(`${i + 1}`, () => { if (!detail.peek().open) { goTab(i) } })
     })
-    useKey("e", () => { edit(cur) })
+    useKey("/", () => { startSearch() })
+    useKey("a", () => { add() })
+    useKey("e", () => { edit() })
     useKey("E", () => { editDetail() })
-    useKey("delete", () => { askDelete(cur) })
-    useKey("D", () => { askDelete(cur) })
-    useKey("q", () => {
-        if (inDetail) { back(); return }
-        exit()
-    })
-    useKey("left", () => { if (inDetail) { goSub(sub - 1) } else { goTab(tab == 0 ? MAIN_COUNT - 1 : tab - 1) } })
-    useKey("right", () => { if (inDetail) { goSub(sub + 1) } else { goTab((tab + 1) % MAIN_COUNT) } })
-    useKey("1", () => { if (!inDetail) { goTab(0) } })
-    useKey("2", () => { if (!inDetail) { goTab(1) } })
-    useKey("3", () => { if (!inDetail) { goTab(2) } })
-    useKey("4", () => { if (!inDetail) { goTab(3) } })
-    useKey("5", () => { if (!inDetail) { goTab(4) } })
-    useKey("6", () => { if (!inDetail) { goTab(5) } })
-    useKey("f", () => { cycleFilter(cur, 1) })
-    useKey("F", () => { cycleFilter(cur, -1) })
-    useKey("p", () => { cyclePreset(cur, 1) })
-    useKey("P", () => { cyclePreset(cur, -1) })
-    useKey("h", () => { applyPreset(cur, 1) })
-    useKey("x", () => { clearFilters(cur) })
-    useKey("r", () => { reload(cur) })
-    useKey("]", () => { changePage(cur, 1) })
-    useKey("[", () => { changePage(cur, -1) })
-    useKey("d", () => {
-        if (cur < 0 || !sets[cur].dates) { return }
-        dates()
-    })
+    useKey("delete", () => { askDelete() })
+    useKey("D", () => { askDelete() })
+    useKey("f", () => { cycleFilter(current.peek(), 1) })
+    useKey("F", () => { cycleFilter(current.peek(), -1) })
+    useKey("p", () => { cyclePreset(current.peek(), 1) })
+    useKey("P", () => { cyclePreset(current.peek(), -1) })
+    useKey("h", () => { applyPreset(current.peek(), 1) })
+    useKey("d", () => { openDates() })
+    useKey("x", () => { clearFilters(current.peek()) })
+    useKey("r", () => { reload(current.peek()) })
+    useKey("]", () => { changePage(current.peek(), 1) })
+    useKey("[", () => { changePage(current.peek(), -1) })
 }

@@ -1,35 +1,33 @@
-import { useState, TextInput, Column, Text, Muted, KeyHints, theme } from "easy-tui/react"
-import * as tui from "easy-tui/tui"
+import { View, Signal, useSignal, theme, Modal, TextInput, Text, Muted, KeyHints } from "easy-tui/tui"
 import { isDate } from "../helpers/dates"
-import { sets, applyRange } from "../state/tables"
-
-export interface DatesDialogProps {
-    table: number;
-    onClose: () => void;
-}
+import { peekTable, applyRange } from "../state/tables"
+import { current, datesOpen } from "../state/nav"
 
 /** Rango de fechas a mano. Su estado nace al abrirlo y se borra al cerrarlo. */
-export function DatesDialog(props: DatesDialogProps): string[] {
-    const cur: number = props.table
-    const onClose = props.onClose
-    const [desde, setDesde] = useState(sets[cur].desde)
-    const [hasta, setHasta] = useState(sets[cur].hasta)
-    const [error, setError] = useState("")
-    const apply = (v: string) => {
-        const d = desde.trim()
-        const h = hasta.trim()
-        if ((d != "" && !isDate(d)) || (h != "" && !isDate(h))) {
-            setError("Formato AAAA-MM-DD (o vacío)")
+export function DatesDialog(): View {
+    const cur = current.peek()
+    const desde = useSignal(peekTable(cur).desde)
+    const hasta = useSignal(peekTable(cur).hasta)
+    const error = useSignal("")
+    const close = () => { datesOpen.set(false) }
+    const apply = () => {
+        const from = desde.peek().trim()
+        const to = hasta.peek().trim()
+        if ((from != "" && !isDate(from)) || (to != "" && !isDate(to))) {
+            error.set("Formato AAAA-MM-DD (o vacío)")
             return
         }
-        applyRange(cur, d, h)
-        onClose()
+        applyRange(cur, from, to)
+        close()
     }
-    const msg = error != "" ? Text(error, { color: theme().danger }) : Muted("Vacío = sin límite")
-    return tui.modal(Column({ gap: 0 },
-        TextInput({ value: desde, onChange: setDesde, width: 32, placeholder: "AAAA-MM-DD", label: "Desde", maxLength: 10, onSubmit: apply }),
-        TextInput({ value: hasta, onChange: setHasta, width: 32, placeholder: "AAAA-MM-DD", label: "Hasta", maxLength: 10, onSubmit: apply }),
-        msg,
-        KeyHints({ hints: [["tab/↑↓", "campo"], ["⏎", "aplicar"], ["esc", "cancelar"]] })
-    ), { title: "Filtrar por fechas", width: 46 })
+    return Modal({ title: "Filtrar por fechas", width: 46, onClose: close },
+        DateInput("Desde", desde, apply),
+        DateInput("Hasta", hasta, apply),
+        error.get() != "" ? Text(error.get(), { color: theme().danger }) : Muted("Vacío = sin límite"),
+        KeyHints({ hints: [["tab/↑↓", "campo"], ["⏎", "aplicar"], ["esc", "cancelar"]] }))
+}
+
+function DateInput(label: string, value: Signal<string>, apply: () => void): View {
+    return TextInput({ bind: value, width: 32, label: label, placeholder: "AAAA-MM-DD", maxLength: 10,
+        onSubmit: (v: string) => { apply() } })
 }

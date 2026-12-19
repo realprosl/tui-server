@@ -1,11 +1,11 @@
 # planing-tui
 
-Cliente de terminal (easy-tui, **modo React**) para la API de planing de
-`../server-data`. Usa `easy-tui` fijado a `v0.5.0` (dependencia en
+Cliente de terminal ([easy-tui](https://github.com/realprosl/easy-tui)) para la API de planing de
+`../server-data`. Usa `easy-tui` fijado a `v0.7.0` (dependencia en
 `estatic.config.json`) y hace las peticiones con `curl`.
 
 ```bash
-etsc install                                # descarga easy-tui v0.5.0 (la primera vez)
+etsc install                                # descarga easy-tui v0.7.0 (la primera vez)
 etsc build --release
 ./build/planing-tui                         # usa $server (root@1.2.3.4 → http://1.2.3.4:8080)
 ./build/planing-tui http://servidor:9000     # o una URL explícita
@@ -26,7 +26,7 @@ src/
   api/           peticiones HTTP
   helpers/       formato, fechas, validación, búsqueda por nombre
   model/         qué tablas y formularios hay
-  state/         estado global (stores) y sus acciones
+  state/         estado global (stores y señales), sus acciones y la cola de descargas
   components/    una pieza de pantalla por archivo
 ```
 

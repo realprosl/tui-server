@@ -1,5 +1,5 @@
 // Confirmación de borrado.
-import { createStore, getState, setState, resetFocus } from "easy-tui/react"
+import { createStore } from "easy-tui/tui"
 import { httpSend } from "../api/http"
 import { entityPath } from "../model/fields"
 import { base } from "../config"
@@ -15,6 +15,8 @@ export class Confirm {
 
 export const confirm = createStore<Confirm>(new Confirm())
 
+export function closeConfirm(): void { confirm.reset() }
+
 export function openConfirm(entity: string, id: string, text: string): void {
     if (entity == "" || id == "") { return }
     let c: Confirm = new Confirm()
@@ -22,21 +24,15 @@ export function openConfirm(entity: string, id: string, text: string): void {
     c.entity = entity
     c.id = id
     c.text = text
-    setState(confirm, c)
-    resetFocus()
-}
-
-export function closeConfirm(): void {
-    setState(confirm, new Confirm())
-    resetFocus()
+    confirm.set(c)
 }
 
 export function doDelete(cur: number): void {
-    let c: Confirm = getState(confirm)
-    const f = httpSend("DELETE", base + entityPath(c.entity) + "/" + c.id, "")
+    let c: Confirm = confirm.peek()
+    const f = httpSend("DELETE", `${base}${entityPath(c.entity)}/${c.id}`, "")
     if (!f.ok) {
         c.error = f.error
-        setState(confirm, c)
+        confirm.set(c)
         return
     }
     closeConfirm()

@@ -1,13 +1,13 @@
 // Ficha abierta (obra, operario o tarea).
-import { createStore, getState, setState } from "easy-tui/react"
+import { createStore, signal } from "easy-tui/tui"
 import { parse, objectGet, asNumber, isNumber } from "estatic:json"
 import { httpGet } from "../api/http"
 import { cellFor } from "../helpers/format"
 import { base, MAIN_COUNT } from "../config"
+import { enqueue } from "./queue"
 import { Dataset } from "../model/dataset"
 import { obraPlaningSet, obraMaterialesSet, operarioPlaningSet } from "../model/datasets"
 import { setDetailSets, requestLoad } from "./tables"
-import { queueDetail, detailDone, restartPending } from "./pending"
 
 const OBRA_FIELDS: string[] = ["id", "nombre", "estado", "valor_contrato", "fecha_inicio", "fecha_fin", "dias_estimados", "presupuesto_mano_obra", "total_mano_obra", "total_materiales"]
 const OBRA_LABELS: string[] = ["ID", "Nombre", "Estado", "Contrato", "Inicio", "Fin", "Días estimados", "Presup. mano obra", "Total mano obra", "Total materiales"]
@@ -34,6 +34,8 @@ export class Detail {
 }
 
 export const detail = createStore<Detail>(new Detail())
+/** Pestaña abierta dentro de la ficha. */
+export const sub = signal(0)
 
 export function openDetail(kind: string, id: string, row: constRef<string[]>, section: string): void {
     if (kind == "" || (kind != "tarea" && id == "")) { return }
@@ -42,14 +44,14 @@ export function openDetail(kind: string, id: string, row: constRef<string[]>, se
     d.kind = kind
     d.id = id
     d.section = section
-    let tables: Dataset[] = []
+    let tables: rc<Dataset>[] = []
     if (kind == "obra") {
-        d.title = "Obra " + id
+        d.title = `Obra ${id}`
         tables.push(obraPlaningSet(id))
         tables.push(obraMaterialesSet(id))
         d.subLabels = ["Planing", "Materiales"]
     } else if (kind == "operario") {
-        d.title = "Operario " + id
+        d.title = `Operario ${id}`
         tables.push(operarioPlaningSet(id))
         d.subLabels = ["Planing"]
     } else {
@@ -57,29 +59,32 @@ export function openDetail(kind: string, id: string, row: constRef<string[]>, se
         d.title = row.length > 1 ? row[1] : "Tarea"
         d.pairs = [["Título", row[1]], ["Lista", row[2]], ["Estado", row[3]], ["Vence", row[0]], ["Completada", row[5]], ["Actualizada", row[6]]]
         d.notes = row[4]
-        restartPending()
     }
     const hasTables = tables.length > 0
     setDetailSets(tables)
-    queueDetail()
+    sub.set(0)
+    detail.set(d)
+    requestDetail()
     if (hasTables) { requestLoad(MAIN_COUNT) }
-    setState(detail, d)
 }
 
-export function loadDetail(): void {
-    detailDone()
-    let d: Detail = getState(detail)
+/** Descarga la ficha en cuanto se haya pintado lo que hay. */
+export function requestDetail(): void { enqueue("ficha", loadDetail) }
+
+function loadDetail(): void {
+    let d: Detail = detail.peek()
+    if (!d.open) { return }
     const path = d.kind == "obra" ? "/api/obras/" : (d.kind == "tarea" ? "/api/tareas/" : "/api/operarios/")
-    const f = httpGet(base + path + d.id)
+    const f = httpGet(`${base}${path}${d.id}`)
     if (!f.ok) {
         d.error = f.error
-        setState(detail, d)
+        detail.set(d)
         return
     }
     const p = parse(f.body)
     if (!p.isOk()) {
         d.error = "respuesta no válida"
-        setState(detail, d)
+        detail.set(d)
         return
     }
     const v = p.value()
@@ -110,16 +115,11 @@ export function loadDetail(): void {
         d.title = cellFor("nombre", objectGet(v, "nombre"))
     }
     d.pairs = pairs
-    setState(detail, d)
+    detail.set(d)
 }
 
 export function closeDetail(): void {
-    let empty: string[] = []
-    let d: Detail = getState(detail)
-    d.open = false
-    d.subLabels = empty
-    let none: Dataset[] = []
+    detail.reset()
+    const none: rc<Dataset>[] = []
     setDetailSets(none)
-    detailDone()
-    setState(detail, d)
 }
