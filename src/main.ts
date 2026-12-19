@@ -1,4 +1,4 @@
-// Cliente TUI (modo React de easy-tui) para la API de planing (server-data).
+// Cliente TUI (easy-tui) para la API de planing (server-data).
 //
 // Uso:  build/planing-tui [url-base]
 //
@@ -16,10 +16,10 @@
 //   api/          peticiones HTTP
 //   helpers/      formato, fechas, validación
 //   model/        tablas y formularios (qué datos hay)
-//   state/        estado global (stores) y sus acciones
+//   state/        estado global (stores y señales) y sus acciones
 //   components/   piezas de la pantalla
 //   screens.ts, shortcuts.ts, app.ts
-import { mount } from "easy-tui/react"
+import { mount } from "easy-tui/tui"
 import { App } from "./app"
 
 mount(App)

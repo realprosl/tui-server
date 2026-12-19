@@ -1,17 +1,8 @@
 // Un conjunto de datos: una tabla por endpoint, con sus filtros y su estado.
-import { TableColumn, theme } from "easy-tui/react"
-import * as tui from "easy-tui/tui"
-import { toFixed, parseFloat, isNaN } from "estatic:number"
+import { TableColumn } from "easy-tui/tui"
+import { parseFloat, isNaN } from "estatic:number"
 import { fetchRows } from "../api/rows"
-import { DATE_PRESETS } from "../helpers/dates"
 import { PAGE_SIZE } from "../config"
-
-/** Etiqueta de una opción de estado para su pastilla. */
-function optionLabel(key: string, v: string): string {
-    if (v == "") { return "Todos" }
-    if (key == "status") { return v == "completed" ? "completada" : (v == "needsAction" ? "pendiente" : v) }
-    return v
-}
 
 function makeColumns(titles: constRef<string[]>, aligns: string): TableColumn[] {
     let cols: TableColumn[] = []
@@ -32,6 +23,8 @@ export class Dataset {
     keys: string[]
     columns: TableColumn[]
     rows: string[][] = []
+    /** Las filas que pasan la búsqueda. */
+    visible: string[][] = []
     /** Filtro de estado (query `filterName`); "" en las opciones = todos. */
     filterName: string = ""
     filterOptions: string[] = []
@@ -71,14 +64,15 @@ export class Dataset {
     url(base: string): string {
         let params: string[] = []
         const fv = this.filterValue()
-        if (this.filterName != "" && fv != "") { params.push(this.filterName + "=" + fv) }
-        if (this.dates && this.desde != "") { params.push("desde=" + this.desde) }
-        if (this.dates && this.hasta != "") { params.push("hasta=" + this.hasta) }
+        if (this.filterName != "" && fv != "") { params.push(`${this.filterName}=${fv}`) }
+        if (this.dates && this.desde != "") { params.push(`desde=${this.desde}`) }
+        if (this.dates && this.hasta != "") { params.push(`hasta=${this.hasta}`) }
         if (this.paged) {
-            params.push("limit=" + numberToString(PAGE_SIZE))
-            params.push("offset=" + numberToString(this.offset))
+            params.push(`limit=${PAGE_SIZE}`)
+            params.push(`offset=${this.offset}`)
         }
-        return base + this.path + (params.length > 0 ? "?" + params.join("&") : "")
+        const query = params.length > 0 ? `?${params.join("&")}` : ""
+        return `${base}${this.path}${query}`
     }
 
     load(base: string): void {
@@ -87,11 +81,17 @@ export class Dataset {
         this.loaded = true
         this.error = r.error
         this.rows = r.rows
+        this.visible = this.search(this.query)
+    }
+
+    setQuery(query: string): void {
+        this.query = query
+        this.visible = this.search(query)
     }
 
     /** Filas que pasan la búsqueda (sin distinguir mayúsculas; todas las palabras). */
-    visibleRows(): string[][] {
-        const q = this.query.trim().toLowerCase()
+    private search(query: string): string[][] {
+        const q = query.trim().toLowerCase()
         if (q == "") { return this.rows }
         const words = q.split(" ")
         const ncols = this.columns.length
@@ -109,54 +109,14 @@ export class Dataset {
         return out
     }
 
-    /** Pastillas: estado y periodo; la activa resaltada. */
-    pillsLine(): string {
-        const t = theme()
-        let out = ""
-        if (this.filterName != "") {
-            for (let i = 0; i < this.filterOptions.length; i++) {
-                const label = " " + optionLabel(this.filterName, this.filterOptions[i]) + " "
-                out = out + (i == this.filterIndex ? tui.pill(label, "primary") : tui.text(" " + label + " ", { color: t.muted })) 
-            }
+    /** Suma de la celda `sumCell` en las filas visibles (0 si no tiene). */
+    sum(): number {
+        let total = 0
+        if (this.sumCell < 0) { return total }
+        for (let i = 0; i < this.visible.length; i++) {
+            const x = parseFloat(this.visible[i][this.sumCell])
+            if (!isNaN(x)) { total = total + x }
         }
-        if (this.dates) {
-            if (out != "") { out = out + tui.text("  │  ", { color: t.subtle }) }
-            for (let i = 0; i < DATE_PRESETS.length; i++) {
-                const label = " " + DATE_PRESETS[i] + " "
-                out = out + (i == this.datePreset ? tui.pill(label, "info") : tui.text(" " + label + " ", { color: t.muted }))
-            }
-            if (this.datePreset < 0) { out = out + tui.pill(" A medida ", "info") }
-        }
-        return out
-    }
-
-    /** Línea de estado: filtros, nº de filas, página y suma. */
-    statusLine(): string {
-        const t = theme()
-        const sep = tui.text("  ·  ", { color: t.subtle })
-        let parts: string[] = []
-        if (this.dates) {
-            const d = this.desde == "" ? "…" : this.desde
-            const h = this.hasta == "" ? "…" : this.hasta
-            const on = this.desde != "" || this.hasta != ""
-            parts.push(tui.muted("fechas: ") + tui.text(d + " → " + h, { color: on ? t.accent : t.muted, bold: on }))
-        }
-        const visible = this.visibleRows()
-        if (this.loaded) {
-            const total = visible.length != this.rows.length ? tui.muted(" de " + numberToString(this.rows.length)) : ""
-            parts.push(tui.text(numberToString(visible.length), { color: t.fg, bold: true }) + total + tui.muted(" filas"))
-        }
-        if (this.paged) {
-            parts.push(tui.muted("pág. ") + tui.text(numberToString(Math.floor(this.offset / PAGE_SIZE) + 1), { color: t.fg }))
-        }
-        if (this.sumCell >= 0 && this.loaded) {
-            let sum = 0
-            for (let i = 0; i < visible.length; i++) {
-                const x = parseFloat(visible[i][this.sumCell])
-                if (!isNaN(x)) { sum = sum + x }
-            }
-            parts.push(tui.muted("Σ total: ") + tui.text(toFixed(sum, 2) + " €", { color: t.success, bold: true }))
-        }
-        return " " + parts.join(sep)
+        return total
     }
 }

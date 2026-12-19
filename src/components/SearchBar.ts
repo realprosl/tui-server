@@ -1,43 +1,75 @@
-import { TextInput, component, theme } from "easy-tui/react"
-import * as tui from "easy-tui/tui"
-import { sets, setQuery } from "../state/tables"
+import { View, component, theme, visibleWidth, Text, Muted, Row, Column, Fit, Pill, TextInput, Variant } from "easy-tui/tui"
+import { Dataset } from "../model/dataset"
+import { DATE_PRESETS } from "../helpers/dates"
+import { table, setQuery } from "../state/tables"
+import { searching, stopSearch } from "../state/nav"
 
 export interface SearchBarProps {
-    /** Tabla visible, o -1 si no hay. */
     table: number;
     width: number;
-    searching: boolean;
-    onDone: () => void;
 }
 
-function SearchField(props: SearchBarProps): string[] {
-    const i: number = props.table
-    const onDone = props.onDone
-    const done = (v: string) => { onDone() }
-    return TextInput({ value: sets[i].query, onChange: (v: string) => { setQuery(i, v) }, width: props.width, placeholder: "buscar…", onSubmit: done })
+function fieldWidth(width: number): number {
+    return Math.max(16, Math.min(36, Math.floor(width / 3)))
 }
 
-/** Barra de búsqueda + pastillas de estado y periodo. */
-export function SearchBar(props: SearchBarProps): string[] {
-    const i: number = props.table
-    const width: number = props.width
-    const searching: boolean = props.searching
-    const onDone = props.onDone
-    if (i < 0) { return [""] }
-    const t = theme()
-    const fieldW = Math.max(16, Math.min(36, Math.floor(width / 3)))
-    let field = ""
-    if (searching) {
-        const input = component("buscador", () => SearchField({ table: i, width: fieldW - 3, searching: true, onDone: onDone }))
-        field = tui.text(" ⌕ ", { color: t.primary, bold: true }) + input[0]
-    } else {
-        const q = sets[i].query
-        const shown = q == "" ? tui.muted("/ buscar…") : tui.text(q, { color: t.accent, bold: true })
-        field = tui.text(" ⌕ ", { color: q == "" ? t.subtle : t.accent }) + tui.fitWidth(shown, fieldW - 3)
-    }
-    const pills = sets[i].pillsLine()
-    const one = tui.fitWidth(field, fieldW) + "  " + pills
-    // Si no caben en una línea, las pastillas bajan a la siguiente.
-    if (tui.visibleWidth(one) <= width) { return [one] }
-    return [field, " " + pills]
+/** Etiqueta de una opción de estado. */
+function optionLabel(key: string, v: string): string {
+    if (v == "") { return "Todos" }
+    if (key == "status") { return v == "completed" ? "completada" : (v == "needsAction" ? "pendiente" : v) }
+    return v
+}
+
+function statusLabels(d: rc<Dataset>): string[] {
+    if (d.filterName == "") { return [] }
+    return d.filterOptions.map((option: string): string => optionLabel(d.filterName, option))
+}
+
+function dateLabels(d: rc<Dataset>): string[] {
+    if (!d.dates) { return [] }
+    return d.datePreset < 0 ? [...DATE_PRESETS, "A medida"] : DATE_PRESETS
+}
+
+/** Líneas que ocupa: si las pastillas no caben junto al campo, bajan a la siguiente. */
+export function searchBarHeight(d: rc<Dataset>, width: number): number {
+    const labels = [...statusLabels(d), ...dateLabels(d)]
+    const gap = d.filterName != "" && d.dates ? 5 : 0
+    const pills = labels.reduce((sum: number, label: string): number => sum + visibleWidth(label) + 4, gap)
+    return fieldWidth(width) + 2 + pills <= width ? 1 : 2
+}
+
+/** Pastillas de una opción; la activa, resaltada. */
+function Pills(labels: string[], active: number, variant: Variant): View {
+    return Row({ gap: 0 }, ...labels.map((label: string, i: number): View =>
+        i == active ? Pill({ variant: variant }, Text(` ${label} `)) : Muted(`  ${label}  `)))
+}
+
+function SearchField(i: number, width: number): View {
+    return TextInput({
+        value: table(i).query, width: width, placeholder: "buscar…",
+        onChange: (v: string) => { setQuery(i, v) },
+        onSubmit: (v: string) => { stopSearch() }
+    })
+}
+
+/** Barra de búsqueda y pastillas de estado y periodo. */
+export function SearchBar(props: SearchBarProps): View {
+    return component(() => {
+        const t = theme()
+        const i = props.table
+        const d = table(i)
+        const open = searching.get()
+        const width = fieldWidth(props.width)
+        const field = Fit({ width: width }, Row({ gap: 0 },
+            Text(" ⌕ ", { color: open ? t.primary : (d.query == "" ? t.subtle : t.accent), bold: open }),
+            open ? SearchField(i, width - 3)
+                : (d.query == "" ? Muted("/ buscar…") : Text(d.query, { color: t.accent, bold: true }))))
+        const pills = Row({ gap: 0 },
+            Pills(statusLabels(d), d.filterIndex, "primary"),
+            Text(d.filterName != "" && d.dates ? "  │  " : "", { color: t.subtle }),
+            Pills(dateLabels(d), d.datePreset < 0 ? DATE_PRESETS.length : d.datePreset, "info"))
+        return searchBarHeight(d, props.width) == 1
+            ? Row({ gap: 2 }, field, pills)
+            : Column({}, field, Row({ gap: 1 }, Text(""), pills))
+    })
 }

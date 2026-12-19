@@ -1,14 +1,12 @@
-import { Header, getState } from "easy-tui/react"
-import * as tui from "easy-tui/tui"
-import { health, Health } from "../state/health"
+import { View, Header, Row, Tag, Text, Muted } from "easy-tui/tui"
+import { health } from "../state/health"
 import { base } from "../config"
 
-export interface TopBarProps {
-    width: number;
-}
-
-export function TopBar(props: TopBarProps): string[] {
-    const h: Health = getState(health)
-    const status = h.message == "" ? tui.muted("comprobando…") : (h.ok ? tui.tag(h.message, "success") : tui.tag(h.message, "danger"))
-    return Header({ title: "Planing", right: status + "  " + tui.muted(base), width: props.width })
+/** Cabecera con el estado de la conexión. */
+export function TopBar(width: number): View {
+    const h = health.get()
+    return Header({ title: "Planing", width: width },
+        Row({ gap: 2 },
+            h.message == "" ? Muted("comprobando…") : Tag({ variant: h.ok ? "success" : "danger" }, Text(h.message)),
+            Muted(base)))
 }
