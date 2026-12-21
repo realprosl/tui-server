@@ -37,9 +37,9 @@
     "level": "debug"
   },
   "aliases": {
-    "easy-tui": "./.build/deps/easy-tui@v0.7.0"
+    "easy-ui": "./.build/deps/easy-ui@v0.9.0"
   },
   "dependencies": {
-    "easy-tui": { "url": "https://github.com/realprosl/easy-tui", "version": "v0.7.0", "commit": "6b2f86bf7300273906a2a2f37eaaddcafe73cd02", "global": false }
+    "easy-ui": { "url": "https://github.com/realprosl/easy-ui", "version": "v0.9.0", "commit": "", "global": false }
   }
 }

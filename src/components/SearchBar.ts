@@ -1,7 +1,7 @@
-import { View, component, theme, visibleWidth, Text, Muted, Row, Column, Fit, Pill, TextInput, Variant } from "easy-tui/tui"
+import { View, component, theme, visibleWidth, Text, Muted, Row, Column, Fit, Pill, Pressable, TextInput, Variant } from "easy-ui/ui"
 import { Dataset } from "../model/dataset"
 import { DATE_PRESETS } from "../helpers/dates"
-import { table, setQuery } from "../state/tables"
+import { table, setQuery, cycleFilter, applyPreset } from "../state/tables"
 import { searching, stopSearch } from "../state/nav"
 
 export interface SearchBarProps {
@@ -38,10 +38,10 @@ export function searchBarHeight(d: rc<Dataset>, width: number): number {
     return fieldWidth(width) + 2 + pills <= width ? 1 : 2
 }
 
-/** Pastillas de una opción; la activa, resaltada. */
-function Pills(labels: string[], active: number, variant: Variant): View {
+/** Pastillas de una opción; la activa, resaltada. En la web se pulsan. */
+function Pills(labels: string[], active: number, variant: Variant, choose: (n: number) => void): View {
     return Row({ gap: 0 }, ...labels.map((label: string, i: number): View =>
-        i == active ? Pill({ variant: variant }, Text(` ${label} `)) : Muted(`  ${label}  `)))
+        Pressable(() => { choose(i) }, i == active ? Pill({ variant: variant }, Text(` ${label} `)) : Muted(`  ${label}  `))))
 }
 
 function SearchField(i: number, width: number): View {
@@ -65,9 +65,9 @@ export function SearchBar(props: SearchBarProps): View {
             open ? SearchField(i, width - 3)
                 : (d.query == "" ? Muted("/ buscar…") : Text(d.query, { color: t.accent, bold: true }))))
         const pills = Row({ gap: 0 },
-            Pills(statusLabels(d), d.filterIndex, "primary"),
+            Pills(statusLabels(d), d.filterIndex, "primary", (n: number) => { cycleFilter(i, n - table(i).filterIndex) }),
             Text(d.filterName != "" && d.dates ? "  │  " : "", { color: t.subtle }),
-            Pills(dateLabels(d), d.datePreset < 0 ? DATE_PRESETS.length : d.datePreset, "info"))
+            Pills(dateLabels(d), d.datePreset < 0 ? DATE_PRESETS.length : d.datePreset, "info", (n: number) => { if (n < DATE_PRESETS.length) { applyPreset(i, n) } }))
         return searchBarHeight(d, props.width) == 1
             ? Row({ gap: 2 }, field, pills)
             : Column({}, field, Row({ gap: 1 }, Text(""), pills))

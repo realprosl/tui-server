@@ -1,4 +1,4 @@
-import { View, Signal, useSignal, theme, Modal, TextInput, Text, Muted, KeyHints } from "easy-tui/tui"
+import { View, Signal, useSignal, theme, Modal, TextInput, Text, Muted, KeyHints } from "easy-ui/ui"
 import { isDate } from "../helpers/dates"
 import { peekTable, applyRange } from "../state/tables"
 import { current, datesOpen } from "../state/nav"

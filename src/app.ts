@@ -1,5 +1,5 @@
 // Componente raíz: qué pantalla se ve y qué diálogo hay encima.
-import { View, component, keepAlive, useEffect, useStore, Screen, Layers, Empty } from "easy-tui/tui"
+import { View, component, keepAlive, useEffect, useStore, Screen, Layers, Empty } from "easy-ui/ui"
 import { requestLoad } from "./state/tables"
 import { requestHealth } from "./state/health"
 import { detail, Detail } from "./state/detail"

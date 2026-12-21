@@ -1,5 +1,5 @@
 // Un conjunto de datos: una tabla por endpoint, con sus filtros y su estado.
-import { TableColumn } from "easy-tui/tui"
+import { TableColumn } from "easy-ui/ui"
 import { parseFloat, isNaN } from "estatic:number"
 import { fetchRows } from "../api/rows"
 import { PAGE_SIZE } from "../config"

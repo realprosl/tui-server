@@ -1,5 +1,5 @@
 // Ficha abierta (obra, operario o tarea).
-import { createStore, signal } from "easy-tui/tui"
+import { createStore, signal } from "easy-ui/ui"
 import { parse, objectGet, asNumber, isNumber } from "estatic:json"
 import { httpGet } from "../api/http"
 import { cellFor } from "../helpers/format"

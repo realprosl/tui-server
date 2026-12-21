@@ -1,4 +1,4 @@
-import { View, component, useStore, useTerminalSize, theme, Modal, Select, TextInput, Column, Row, Fit, Text, Muted, Empty, KeyHints } from "easy-tui/tui"
+import { View, component, useStore, useScreenSize, theme, Modal, Select, TextInput, Column, Row, Fit, Text, Muted, Empty, KeyHints } from "easy-ui/ui"
 import { FormField, choiceValues, entityName, newTitle } from "../model/fields"
 import { lookupMatches } from "../helpers/lookup"
 import { form, closeForm, lookupFor, setFormValue, submitForm, Form } from "../state/form"
@@ -11,7 +11,7 @@ export function FormDialog(): View {
     // `peek`: los campos no cambian mientras está abierto.
     const f = form.peek()
     const error = useStore(form, (s: Form): string => s.error)
-    const [columns, rows] = useTerminalSize()
+    const [columns, rows] = useScreenSize()
     const width = Math.max(40, Math.min(72, columns - 4))
     const title = f.id != "" ? `Editar ${entityName(f.entity)} ${f.id}` : newTitle(f.entity)
     return Modal({ title: title, width: width, onClose: () => { closeForm() } },

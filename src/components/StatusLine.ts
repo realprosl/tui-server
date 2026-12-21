@@ -1,4 +1,4 @@
-import { View, component, theme, Text, Muted, Row, Empty } from "easy-tui/tui"
+import { View, component, theme, Text, Muted, Row, Empty } from "easy-ui/ui"
 import { toFixed } from "estatic:number"
 import { PAGE_SIZE } from "../config"
 import { table } from "../state/tables"

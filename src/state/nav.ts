@@ -1,5 +1,5 @@
 // Dónde está el usuario: pestaña, buscador y diálogo de fechas.
-import { computed, signal, resetFocus } from "easy-tui/tui"
+import { computed, signal, resetFocus } from "easy-ui/ui"
 import { MAIN_COUNT } from "../config"
 import { detail, sub, closeDetail } from "./detail"
 import { ensureLoaded, setQuery } from "./tables"
