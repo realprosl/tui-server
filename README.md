@@ -1,24 +1,36 @@
 # planing-tui
 
-Cliente de terminal ([easy-tui](https://github.com/realprosl/easy-tui)) para la API de planing de
-`../server-data`. Usa `easy-tui` fijado a `v0.7.0` (dependencia en
-`estatic.config.json`) y hace las peticiones con `curl`.
+Cliente para la API de planing de `../server-data`, en el terminal o en el navegador. Usa
+[easy-ui](https://github.com/realprosl/easy-ui) (antes easy-tui) fijado a `v0.9.0` y hace las
+peticiones con `curl`.
 
 ```bash
-etsc install                                # descarga easy-tui v0.7.0 (la primera vez)
+etsc install                                # descarga easy-ui v0.9.0 (la primera vez)
 etsc build --release
-./build/planing-tui                         # usa $server (root@1.2.3.4 → http://1.2.3.4:8080)
-./build/planing-tui http://servidor:9000     # o una URL explícita
+./build/planing-tui                         # en el terminal; usa $server (root@1.2.3.4 → http://1.2.3.4:8080)
+./build/planing-tui http://servidor:9000    # o una URL explícita
+./build/planing-tui --web                   # en el navegador (puerto 8090; --port n para otro)
 ```
 
 `etsc install` reescribe el alias de `estatic.config.json` y `tsconfig.json`
 con la ruta absoluta de tu máquina; no hace falta subir ese cambio.
 
+## En el navegador
+
+Los componentes son los mismos que en el terminal; la web solo añade su CSS (`src/web.ts`).
+Funcionan las mismas teclas y, además, el ratón: un clic en una pestaña o en una pastilla de
+filtro la elige, y en la tabla un clic elige la fila y otro la abre. En el móvil se ve en una
+columna.
+
+Escucha solo en este equipo y la dirección que enseña lleva una clave. **Quien la tenga puede
+cambiar los datos**: no la compartas. Para abrirlo desde otro equipo, `ssh -L 8090:127.0.0.1:8090 equipo`.
+
 ## Estructura
 
 ```
 src/
-  main.ts        arranque
+  main.ts        arranque (terminal o --web)
+  web.ts         CSS de la versión web
   app.ts         componente raíz: navegación y diálogos
   screens.ts     pantalla principal y ficha
   shortcuts.ts   atajos de teclado

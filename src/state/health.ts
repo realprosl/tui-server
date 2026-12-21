@@ -1,5 +1,5 @@
 // Estado de la conexión con el servidor.
-import { createStore } from "easy-tui/tui"
+import { createStore } from "easy-ui/ui"
 import { parse, objectGet } from "estatic:json"
 import { httpGet } from "../api/http"
 import { cellFor } from "../helpers/format"

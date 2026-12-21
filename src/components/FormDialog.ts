@@ -1,4 +1,4 @@
-import { View, component, useStore, useTerminalSize, theme, Modal, Select, TextInput, Column, Row, Fit, Text, Muted, Empty, KeyHints } from "easy-tui/tui"
+import { View, VAlign, surface, component, useStore, useScreenSize, theme, Modal, Select, TextInput, Column, Row, Fit, Text, Muted, Empty, KeyHints } from "easy-ui/ui"
 import { FormField, choiceValues, entityName, newTitle } from "../model/fields"
 import { lookupMatches } from "../helpers/lookup"
 import { form, closeForm, lookupFor, setFormValue, submitForm, Form } from "../state/form"
@@ -11,7 +11,7 @@ export function FormDialog(): View {
     // `peek`: los campos no cambian mientras está abierto.
     const f = form.peek()
     const error = useStore(form, (s: Form): string => s.error)
-    const [columns, rows] = useTerminalSize()
+    const [columns, rows] = useScreenSize()
     const width = Math.max(40, Math.min(72, columns - 4))
     const title = f.id != "" ? `Editar ${entityName(f.entity)} ${f.id}` : newTitle(f.entity)
     return Modal({ title: title, width: width, onClose: () => { closeForm() } },
@@ -35,16 +35,24 @@ function Field(props: FieldProps): View {
         const i = props.index
         const f = props.field
         const value = useStore(form, (s: Form): string => i < s.values.length ? s.values[i] : "")
-        if (f.kind == "choice") {
-            const values = choiceValues(f)
-            return Select({ label: f.label.padEnd(LABEL_WIDTH - 2), options: f.options, width: props.width,
-                selected: Math.max(0, values.indexOf(value)), onChange: (n: number) => { setFormValue(i, values[n]) } })
-        }
         const t = theme()
         const width = props.width - LABEL_WIDTH - 2
+        // En la web la etiqueta va a media altura de la caja; en el terminal, arriba
+        // (al abrir el desplegable la fila crece y la etiqueta no debe bajar).
+        const valign: VAlign = surface() == "web" ? "middle" : "top"
+        if (f.kind == "choice") {
+            const values = choiceValues(f)
+            // La misma fila que los campos de texto, para que las etiquetas queden en columna.
+            return Row({ gap: 0, valign: valign },
+                Text("  "),
+                Fit({ width: LABEL_WIDTH - 3 }, Muted(f.label)),
+                Text("  "),
+                Select({ label: "", options: f.options, width: width,
+                    selected: Math.max(0, values.indexOf(value)), onChange: (n: number) => { setFormValue(i, values[n]) } }))
+        }
         const lookup = f.kind == "obra" || f.kind == "operario" || f.kind == "lista"
         return Column({},
-            Row({ gap: 0 },
+            Row({ gap: 0, valign: valign },
                 Text("  "),
                 Fit({ width: LABEL_WIDTH - 3 }, Muted(f.label)),
                 Text(f.required ? "* " : "  ", { color: t.danger }),

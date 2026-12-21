@@ -1,6 +1,6 @@
 // Atajos de teclado generales. Los diálogos tienen los suyos y, mientras se ven,
 // estos no funcionan.
-import { useKey, exit } from "easy-tui/tui"
+import { useKey, exit } from "easy-ui/ui"
 import { MAIN_LABELS } from "./config"
 import { peekTable, highlighted, cycleFilter, cyclePreset, applyPreset, clearFilters, changePage, rowSummary } from "./state/tables"
 import { detail } from "./state/detail"

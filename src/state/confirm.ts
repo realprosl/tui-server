@@ -1,5 +1,5 @@
 // Confirmación de borrado.
-import { createStore } from "easy-tui/tui"
+import { createStore } from "easy-ui/ui"
 import { httpSend } from "../api/http"
 import { entityPath } from "../model/fields"
 import { base } from "../config"

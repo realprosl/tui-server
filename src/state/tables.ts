@@ -2,7 +2,7 @@
 //
 // Cada tabla va en su señal: cambiar una solo repinta lo que la enseña. Un
 // Dataset se comparte (rc) y se modifica aquí; `changed` avisa.
-import { Signal, signal } from "easy-tui/tui"
+import { Signal, signal } from "easy-ui/ui"
 import { Dataset } from "../model/dataset"
 import { obrasSet, resumenSet, operariosSet, planingSet, materialesSet, tareasSet } from "../model/datasets"
 import { DATE_PRESETS, presetRange } from "../helpers/dates"

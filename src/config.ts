@@ -1,5 +1,6 @@
 // Constantes y dirección del servidor.
 import process, { argument, argumentCount } from "estatic:process"
+import { parseInt } from "estatic:number"
 
 export const PAGE_SIZE: number = 500
 export const MAIN_LABELS: string[] = ["Obras", "Resumen", "Operarios", "Planing", "Materiales", "Tareas"]
@@ -31,4 +32,25 @@ function serverFromEnv(): string {
     return v === undefined ? "" : v
 }
 
-export const base: string = toBaseUrl(argumentCount() > 1 ? argument(1) : serverFromEnv())
+/** Los argumentos: [--web] [--port n] [url]. */
+function readArguments(): string[] {
+    let web = ""
+    let port = "8090"
+    let url = ""
+    for (let i = 1; i < argumentCount(); i++) {
+        const a = argument(i)
+        if (a == "--web") { web = "1" }
+        else if (a == "--port" && i + 1 < argumentCount()) { i++; port = argument(i) }
+        else { url = a }
+    }
+    return [web, port, url]
+}
+
+const args: string[] = readArguments()
+
+/** En el navegador en vez de en el terminal. */
+export const web: boolean = args[0] == "1"
+/** Puerto de la versión web. */
+export const port: number = parseInt(args[1])
+
+export const base: string = toBaseUrl(args[2] != "" ? args[2] : serverFromEnv())

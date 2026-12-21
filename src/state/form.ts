@@ -1,6 +1,6 @@
 // Formulario de alta y edición. Obra y operario se escriben por id o por
 // parte del nombre y se resuelven con una lista descargada al abrirlo.
-import { createStore } from "easy-tui/tui"
+import { createStore } from "easy-ui/ui"
 import { parse, objectGet } from "estatic:json"
 import { parseFloat, isInteger, isNaN } from "estatic:number"
 import { httpGet, httpSend } from "../api/http"

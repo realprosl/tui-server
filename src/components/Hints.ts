@@ -1,4 +1,4 @@
-import { View, StatusBar, KeyHints, useTerminalSize } from "easy-tui/tui"
+import { View, StatusBar, KeyHints } from "easy-ui/ui"
 import { Dataset } from "../model/dataset"
 import { detail } from "../state/detail"
 import { table } from "../state/tables"
@@ -29,7 +29,6 @@ function tableHints(d: rc<Dataset>, inDetail: boolean): string[][] {
 
 /** Barra inferior con los atajos disponibles. */
 export function Hints(): View {
-    const [width, height] = useTerminalSize()
     const d = detail.get()
     const i = current.get()
     const none: string[][] = []
@@ -42,5 +41,5 @@ export function Hints(): View {
         [["r", "recargar"]],
         when(!d.open, "q", "salir")
     ].flat()
-    return StatusBar({ width: width }, KeyHints({ hints: hints, width: width - 2 }))
+    return StatusBar({}, KeyHints({ hints: hints }))
 }
